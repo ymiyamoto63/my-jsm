@@ -1,5 +1,6 @@
 import type { RouteRecordRaw } from 'vue-router'
 import { staffRoles } from '@/features/platform/auth'
+import { followMovedRequest } from '@/features/service-desk/request'
 import ChangeSchedulePage from './ChangeSchedulePage.vue'
 import QueuePage from './QueuePage.vue'
 import QueueRequestPage from './QueueRequestPage.vue'
@@ -23,5 +24,6 @@ export const queueRoutes: RouteRecordRaw[] = [
     component: QueueRequestPage,
     props: true,
     meta: { roles: staffRoles },
+    beforeEnter: followMovedRequest('queue-request'),
   },
 ]

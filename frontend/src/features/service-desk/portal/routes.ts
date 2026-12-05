@@ -1,4 +1,5 @@
 import type { RouteRecordRaw } from 'vue-router'
+import { followMovedRequest } from '@/features/service-desk/request'
 import ApprovalsPage from './ApprovalsPage.vue'
 import MyRequestsPage from './MyRequestsPage.vue'
 import NewRequestPage from './NewRequestPage.vue'
@@ -22,5 +23,11 @@ export const portalRoutes: RouteRecordRaw[] = [
   },
   { path: '/requests', name: 'my-requests', component: MyRequestsPage },
   { path: '/approvals', name: 'approvals', component: ApprovalsPage },
-  { path: '/requests/:requestKey', name: 'request', component: RequestPage, props: true },
+  {
+    path: '/requests/:requestKey',
+    name: 'request',
+    component: RequestPage,
+    props: true,
+    beforeEnter: followMovedRequest('request'),
+  },
 ]

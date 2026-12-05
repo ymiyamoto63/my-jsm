@@ -102,7 +102,8 @@ public class MailIntake {
         }
         Optional<ServiceRequest> thread = mail.referencedRequestIn(
                         route.get().itService().key())
-                .flatMap(requests::findByKey)
+                .flatMap(key -> requests.findByKey(key)
+                        .or(() -> requests.findMovedFrom(key).flatMap(requests::findByKey)))
                 .filter(request -> canAnswerByMail(request, sender.get()));
         if (thread.isPresent()) {
             return comment(thread.get(), sender.get(), mail);

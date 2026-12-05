@@ -6,7 +6,7 @@
 
 ## 依頼
 
-依頼と、その履歴・コメント・添付・関係者・ラベル・関連。
+依頼と、その履歴・コメント・添付・関係者・ラベル・関連・元の番号。
 
 ```mermaid
 erDiagram
@@ -17,11 +17,12 @@ erDiagram
     request_participants["依頼の関係者"]
     request_labels["依頼のラベル"]
     request_links["依頼の関連"]
+    request_key_aliases["依頼の元の番号"]
     users["利用者 [platform]"]
+    services["サービス [platform]"]
     contracts["契約 [configuration]"]
     service_plans["プラン [configuration]"]
     request_types["依頼タイプ [platform]"]
-    services["サービス [platform]"]
     customer_companies["顧客企業 [platform]"]
     organizations["組織 [platform]"]
     workflow_statuses["ステータス [platform]"]
@@ -35,6 +36,8 @@ erDiagram
     users |o--o{ request_activity : "変更前の利用者"
     service_requests ||--o{ request_activity : "依頼"
     users |o--o{ request_activity : "変更後の利用者"
+    service_requests ||--o{ request_key_aliases : "依頼"
+    services ||--o{ request_key_aliases : "サービス"
     service_requests ||--o{ request_labels : "依頼"
     service_requests ||--o{ request_links : "関連元の依頼"
     service_requests ||--o{ request_links : "関連先の依頼"
@@ -91,15 +94,15 @@ erDiagram
 | 履歴 ID | `id` | |
 | 依頼 | `request_id` | |
 | 操作した人 | `actor_id` | 自動化のルールが操作したときは空 |
-| 種類 | `kind` | `STATUS_CHANGED`・`ASSIGNEE_CHANGED`・`PRIORITY_CHANGED`・`COMMENTED`・`APPROVAL_DECIDED`・`PROBLEM_LINKED`・`CHANGE_PLANNED`・`LABELS_CHANGED`・`TEAM_CHANGED` |
-| 変更前の値 | `from_value` | 優先度やラベルなど、値で表せる変更の前の値 |
+| 種類 | `kind` | `STATUS_CHANGED`・`ASSIGNEE_CHANGED`・`PRIORITY_CHANGED`・`COMMENTED`・`APPROVAL_DECIDED`・`PROBLEM_LINKED`・`CHANGE_PLANNED`・`LABELS_CHANGED`・`TEAM_CHANGED`・`MOVED` |
+| 変更前の値 | `from_value` | 優先度やラベルなど、値で表せる変更の前の値。ほかのサービスへ移したときは元の番号 |
 | 変更後の値 | `to_value` | 承認の決定では `APPROVED` か `DECLINED`、変更の計画ではリスク |
 | 本文 | `body` | コメントだけが持つ。削除したコメントは空文字 |
 | 社内メモ | `internal` | エージェントだけが見るコメント。コメントだけが真になれる |
 | 日時 | `created_at` | |
 | 変更前の利用者 | `from_user_id` | 担当者の変更の前の担当者 |
 | 変更後の利用者 | `to_user_id` | 担当者の変更の後の担当者 |
-| 変更前の名前 | `from_name` | ステータスやチームの変更の前の名前。名前を変えても記録は変わらない |
+| 変更前の名前 | `from_name` | ステータスやチームの変更の前の名前と、移す前のサービスの名前。名前を変えても記録は変わらない |
 | 変更後の名前 | `to_name` | |
 | 自動化のルール名 | `rule_name` | 自動化のルールが操作したときのルールの名前 |
 | 編集日時 | `edited_at` | コメントを編集した日時 |
@@ -160,6 +163,16 @@ erDiagram
 | 関連先の依頼 | `to_id` | 関連元と異なる。同じ組は 1 度だけ |
 | 種類 | `kind` | `RELATES` (関連する)・`DUPLICATES` (重複する)・`BLOCKS` (妨げる) |
 | 作成日時 | `created_at` | |
+
+### 依頼の元の番号 (`request_key_aliases`)
+
+ほかのサービスへ移した依頼の、移す前の番号 (サービスと連番)。元の番号で開いた画面や、元の番号への返信のメールを、移した先の依頼に届ける。番号は使い回さない。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| サービス | `service_id` | 移す前のサービス |
+| 連番 | `number` | 移す前の連番。正の数 |
+| 依頼 | `request_id` | 今の依頼。依頼を消すと一緒に消える |
 
 ## 承認
 
@@ -513,6 +526,7 @@ erDiagram
 | [`request_participants`](#request_participants) | 依頼の関係者 | 依頼 | `V24__create_request_participants.sql` |
 | [`request_labels`](#request_labels) | 依頼のラベル | 依頼 | `V41__create_request_labels.sql` |
 | [`request_links`](#request_links) | 依頼の関連 | 依頼 | `V25__create_request_links.sql` |
+| [`request_key_aliases`](#request_key_aliases) | 依頼の元の番号 | 依頼 | `V109__create_request_key_aliases.sql` |
 | [`request_approvals`](#request_approvals) | 依頼の承認 | 承認 | `V13__create_approvals.sql` |
 | [`request_approval_approvers`](#request_approval_approvers) | 依頼の承認者 | 承認 | `V13__create_approvals.sql` |
 | [`staff_fields`](#staff_fields) | エージェント用フィールド | エージェント用フィールドとタスク | `V50__create_staff_fields.sql` |
@@ -641,8 +655,8 @@ erDiagram
 | `request_activity_comment_has_body` | 検査 |  | `CHECK (((kind = 'COMMENTED'::text) = (body IS NOT NULL)))` |
 | `request_activity_deleted_comments_are_empty` | 検査 |  | `CHECK (((NOT deleted) OR (body = ''::text)))` |
 | `request_activity_has_one_actor` | 検査 |  | `CHECK (((actor_id IS NULL) <> (rule_name IS NULL)))` |
-| `request_activity_kind_is_known` | 検査 |  | `CHECK ((kind = ANY (ARRAY['STATUS_CHANGED'::text, 'ASSIGNEE_CHANGED'::text, 'PRIORITY_CHANGED'::text, 'COMMENTED'::text, 'APPROVAL_DECIDED'::text, 'PROBLEM_LINKED'::text, 'CHANGE_PLANNED'::text, 'LABELS_CHANGED'::text, 'TEAM_CHANGED'::text])))` |
-| `request_activity_names_fit_the_kind` | 検査 |  | `CHECK ( CASE kind WHEN 'STATUS_CHANGED'::text THEN ((from_name IS NOT NULL) AND (to_name IS NOT NULL)) WHEN 'TEAM_CHANGED'::text THEN true ELSE ((from_name IS NULL) AND (to_name IS NULL)) END)` |
+| `request_activity_kind_is_known` | 検査 |  | `CHECK ((kind = ANY (ARRAY['STATUS_CHANGED'::text, 'ASSIGNEE_CHANGED'::text, 'PRIORITY_CHANGED'::text, 'COMMENTED'::text, 'APPROVAL_DECIDED'::text, 'PROBLEM_LINKED'::text, 'CHANGE_PLANNED'::text, 'LABELS_CHANGED'::text, 'TEAM_CHANGED'::text, 'MOVED'::text])))` |
+| `request_activity_names_fit_the_kind` | 検査 |  | `CHECK ( CASE kind WHEN 'STATUS_CHANGED'::text THEN ((from_name IS NOT NULL) AND (to_name IS NOT NULL)) WHEN 'MOVED'::text THEN ((from_name IS NOT NULL) AND (to_name IS NOT NULL)) WHEN 'TEAM_CHANGED'::text THEN true ELSE ((from_name IS NULL) AND (to_name IS NULL)) END)` |
 | `request_activity_only_comments_are_internal` | 検査 |  | `CHECK (((kind = 'COMMENTED'::text) OR (NOT internal)))` |
 | `request_activity_only_comments_change` | 検査 |  | `CHECK (((kind = 'COMMENTED'::text) OR ((edited_at IS NULL) AND (NOT deleted))))` |
 | `request_activity_values_fit_the_kind` | 検査 |  | `CHECK ( CASE kind WHEN 'ASSIGNEE_CHANGED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_user_id IS DISTINCT FROM to_user_id)) WHEN 'COMMENTED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'APPROVAL_DECIDED'::text THEN ((from_value IS NULL) AND (to_value = ANY (ARRAY['APPROVED'::text, 'DECLINED'::text])) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'PROBLEM_LINKED'::text THEN ((from_value IS DISTINCT FROM to_value) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'CHANGE_PLANNED'::text THEN ((from_value IS NULL) AND (to_value = ANY (ARRAY['LOW'::text, 'MEDIUM'::text, 'HIGH'::text])) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'LABELS_CHANGED'::text THEN ((from_value IS NOT NULL) AND (to_value IS NOT NULL) AND (from_value <> to_value) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'TEAM_CHANGED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_name IS DISTINCT FROM to_name) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) ELSE ((from_value IS NOT NULL) AND (to_value IS NOT NULL) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) END)` |
@@ -801,6 +815,32 @@ erDiagram
 | `request_links_once` | 一意 | 制約 | `btree (from_id, to_id)` |
 | `request_links_pkey` | 一意 | 制約 | `btree (id)` |
 | `request_links_to_id_idx` |  |  | `btree (to_id)` |
+
+#### request_key_aliases
+
+論理名: 依頼の元の番号 / 主題領域: 依頼 / 作成したマイグレーション: `V109__create_request_key_aliases.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `service_id` | サービス | `uuid` | NOT NULL |  | FK, PK |
+| 2 | `number` | 連番 | `integer` | NOT NULL |  | PK |
+| 3 | `request_id` | 依頼 | `uuid` | NOT NULL |  | FK |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `request_key_aliases_number_is_positive` | 検査 |  | `CHECK ((number > 0))` |
+| `request_key_aliases_request_id_fkey` | 外部キー | [`service_requests`](#service_requests) | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
+| `request_key_aliases_service_id_fkey` | 外部キー | [`services`](platform.md#services) [platform] | `FOREIGN KEY (service_id) REFERENCES services(id)` |
+| `request_key_aliases_pkey` | 主キー |  | `PRIMARY KEY (service_id, number)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `request_key_aliases_pkey` | 一意 | 制約 | `btree (service_id, number)` |
+| `request_key_aliases_request_id_idx` |  |  | `btree (request_id)` |
 
 ### 承認 の表
 

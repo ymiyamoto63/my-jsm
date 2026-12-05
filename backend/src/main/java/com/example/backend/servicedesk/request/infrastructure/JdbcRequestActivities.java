@@ -45,7 +45,8 @@ class JdbcRequestActivities implements RequestActivities {
         PROBLEM_LINKED,
         CHANGE_PLANNED,
         LABELS_CHANGED,
-        TEAM_CHANGED
+        TEAM_CHANGED,
+        MOVED
     }
 
     private record Row(
@@ -246,6 +247,8 @@ class JdbcRequestActivities implements RequestActivities {
                 new Row(Kind.CHANGE_PLANNED, null, risk.name(), null, null, null, null, null, false);
             case ActivityChange.TeamChanged(String from, String to) ->
                 new Row(Kind.TEAM_CHANGED, null, null, from, to, null, null, null, false);
+            case ActivityChange.Moved(RequestKey from, RequestKey to, String fromItService, String toItService) ->
+                new Row(Kind.MOVED, from.value(), to.value(), fromItService, toItService, null, null, null, false);
         };
     }
 
@@ -291,6 +294,12 @@ class JdbcRequestActivities implements RequestActivities {
             case LABELS_CHANGED ->
                 new ActivityChange.LabelsChanged(Labels.parse(required(from)), Labels.parse(required(to)));
             case TEAM_CHANGED -> new ActivityChange.TeamChanged(rs.getString("from_status"), rs.getString("to_status"));
+            case MOVED ->
+                new ActivityChange.Moved(
+                        RequestKey.parse(required(from)),
+                        RequestKey.parse(required(to)),
+                        required(rs.getString("from_status")),
+                        required(rs.getString("to_status")));
         };
         String rule = rs.getString("rule_name");
         Actor actor = rule == null

@@ -1,5 +1,5 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { toValue, type MaybeRefOrGetter } from 'vue'
+import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { fieldKinds, sharingKinds, workCategories } from '@/features/platform/it-service'
 import { getJson, getOptionalJson, putJson, remove, sendJson } from '@/shared/api/http'
@@ -123,6 +123,13 @@ const changeSchema = z.discriminatedUnion('type', [
     type: z.literal('TEAM_CHANGED'),
     from: z.string().nullable(),
     to: z.string().nullable(),
+  }),
+  z.object({
+    type: z.literal('MOVED'),
+    from: z.string(),
+    to: z.string(),
+    fromItService: z.string(),
+    toItService: z.string(),
   }),
 ])
 
@@ -491,4 +498,45 @@ export function useReporterAction(key: MaybeRefOrGetter<string>) {
       sendJson('POST', `${requestPath(toValue(key))}/${action}`, {}, requestSchema),
     onSettled: refresh,
   })
+}
+
+const destinationSchema = z.object({
+  key: z.string(),
+  name: z.string(),
+  requestTypes: z.array(z.object({ id: z.uuid(), name: z.string() })),
+})
+
+const keySchema = z.object({ key: z.string() })
+
+export function useMoveDestinations(
+  key: MaybeRefOrGetter<string>,
+  enabled: MaybeRefOrGetter<boolean>,
+) {
+  return useQuery({
+    queryKey: computed(() => ['requests', toValue(key), 'destinations']),
+    queryFn: () => getJson(`${requestPath(toValue(key))}/destinations`, z.array(destinationSchema)),
+    enabled,
+  })
+}
+
+export function useMoveRequest(
+  key: MaybeRefOrGetter<string>,
+  openMoved: (movedKey: string) => Promise<unknown>,
+) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (destination: { itServiceKey: string; requestTypeId: string }) =>
+      sendJson('POST', `${requestPath(toValue(key))}/move`, destination, keySchema),
+    onSuccess: async (moved) => {
+      await openMoved(moved.key)
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: myRequestsQuery.queryKey }),
+        queryClient.invalidateQueries({ queryKey: ['queue'] }),
+      ])
+    },
+  })
+}
+
+export async function currentKeyOf(key: string): Promise<string> {
+  return (await getJson(`/api/request-keys/${encodeURIComponent(key)}`, keySchema)).key
 }

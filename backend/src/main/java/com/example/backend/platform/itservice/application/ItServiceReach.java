@@ -8,7 +8,9 @@ import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.platform.organization.application.CustomerCompanies;
 import com.example.backend.platform.organization.application.Organizations;
+import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.platform.organization.domain.Organization;
+import com.example.backend.platform.organization.domain.OrganizationId;
 import com.example.backend.platform.organization.domain.SharingTarget;
 import com.example.backend.shared.application.MailGatewayOnly;
 import com.example.backend.shared.application.SignedIn;
@@ -108,6 +110,25 @@ public class ItServiceReach {
                 ? scope.handlesMailFrom(sender, itService.key())
                 : admitsCustomer(sender, itService.key())
                         && !audiences.withheldFrom(sender.id(), itService.id()).contains(type);
+    }
+
+    @StaffOnly
+    @Transactional(readOnly = true)
+    public boolean admitsRequestFrom(User reporter, ItService itService, RequestTypeId type) {
+        return reporter.role().isStaff()
+                || (admitsCustomer(reporter, itService.key())
+                        && !audiences
+                                .withheldFrom(reporter.id(), itService.id())
+                                .contains(type));
+    }
+
+    @StaffOnly
+    @Transactional(readOnly = true)
+    public boolean admitsSharing(ItService itService, SharingTarget target) {
+        return switch (target.kind()) {
+            case ORGANIZATION -> audiences.admitsOrganization(itService.id(), new OrganizationId(target.id()));
+            case COMPANY -> audiences.admitsCompany(itService.id(), new CustomerCompanyId(target.id()));
+        };
     }
 
     private boolean admitsCustomer(User customer, ItServiceKey key) {

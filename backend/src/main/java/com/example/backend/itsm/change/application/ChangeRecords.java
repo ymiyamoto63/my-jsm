@@ -16,5 +16,7 @@ public interface ChangeRecords {
 
     void save(RequestId change, ChangeRecord record);
 
+    void delete(RequestId change);
+
     void saveReview(RequestId change, ChangeReview review);
 }

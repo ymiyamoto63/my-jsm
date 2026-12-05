@@ -16,5 +16,7 @@ public interface ProblemRecords {
 
     void save(RequestId problem, ProblemRecord record, @Nullable RequestId fixChange);
 
+    void delete(RequestId problem);
+
     Map<RequestKey, ProblemRecord> findKnownErrors(Set<ItServiceKey> hidden, SearchTerms search, int limit);
 }

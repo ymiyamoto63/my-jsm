@@ -29,6 +29,13 @@ public sealed interface ActivityChange {
         }
     }
 
+    record Moved(RequestKey from, RequestKey to, String fromItService, String toItService) implements ActivityChange {
+        @Override
+        public boolean visibleToCustomer() {
+            return true;
+        }
+    }
+
     record TeamChanged(@Nullable String from, @Nullable String to) implements ActivityChange {
         @Override
         public boolean visibleToCustomer() {

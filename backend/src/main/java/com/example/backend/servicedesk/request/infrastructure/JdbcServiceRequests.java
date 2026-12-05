@@ -220,6 +220,68 @@ class JdbcServiceRequests implements ServiceRequests {
     }
 
     @Override
+    public Optional<RequestKey> findMovedFrom(RequestKey old) {
+        return jdbc.sql("""
+                        SELECT current_service.key, r.number
+                        FROM request_key_aliases a
+                        JOIN services old_service ON old_service.id = a.service_id
+                        JOIN service_requests r ON r.id = a.request_id
+                        JOIN services current_service ON current_service.id = r.service_id
+                        WHERE old_service.key = :itService AND a.number = :number
+                        """)
+                .param("itService", old.itService().value())
+                .param("number", old.number())
+                .query((rs, rowNum) -> new RequestKey(new ItServiceKey(rs.getString("key")), rs.getInt("number")))
+                .optional();
+    }
+
+    @Override
+    public ServiceRequest move(RequestId id, ItService to, RequestType type) {
+        jdbc.sql("""
+                        INSERT INTO request_key_aliases (service_id, number, request_id)
+                        SELECT service_id, number, id FROM service_requests WHERE id = :id
+                        """).param("id", id.value()).update();
+        String category = type.workCategory().name();
+        if (!category.equals("PROBLEM")) {
+            jdbc.sql("UPDATE service_requests SET problem_id = NULL WHERE problem_id = :id")
+                    .param("id", id.value())
+                    .update();
+        }
+        jdbc.sql("""
+                        WITH allocated AS (
+                            UPDATE services SET request_counter = request_counter + 1
+                            WHERE id = :to
+                            RETURNING request_counter
+                        )
+                        UPDATE service_requests r
+                        SET service_id = :to, number = allocated.request_counter,
+                            request_type_id = :type, request_type_name = :typeName, work_category = :category,
+                            status_id = initial.id, assignee_id = NULL, team_id = NULL,
+                            problem_id = CASE WHEN :category = 'INCIDENT' THEN r.problem_id END,
+                            change_risk = CASE WHEN :category = 'CHANGE' THEN r.change_risk END,
+                            planned_start = CASE WHEN :category = 'CHANGE' THEN r.planned_start END,
+                            planned_end = CASE WHEN :category = 'CHANGE' THEN r.planned_end END,
+                            contract_id = NULL, plan_id = NULL, updated_at = now()
+                        FROM allocated
+                        JOIN workflow_statuses initial ON initial.service_id = :to AND initial.initial
+                        WHERE r.id = :id
+                        """)
+                .param("id", id.value())
+                .param("to", to.id().value())
+                .param("type", type.id().value())
+                .param("typeName", type.name())
+                .param("category", category)
+                .update();
+        jdbc.sql("DELETE FROM request_approvals WHERE request_id = :id")
+                .param("id", id.value())
+                .update();
+        return jdbc.sql(SELECT + "WHERE r.id = :id")
+                .param("id", id.value())
+                .query(this::map)
+                .single();
+    }
+
+    @Override
     public List<ServiceRequest> findByKeys(List<RequestKey> keys) {
         return jdbc.sql(SELECT + "WHERE p.key || '-' || r.number = ANY(:keys)" + NEWEST_FIRST)
                 .param("keys", keys.stream().map(RequestKey::value).toArray(String[]::new))

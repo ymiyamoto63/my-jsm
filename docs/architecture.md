@@ -24,7 +24,7 @@ com.example.backend
 | `integration` | 自動化と連携 | automation, notification, intake | (画面はサービスの設定にある) |
 | `alerting` | 当番とアラート | oncall, alert | on-call, alert |
 | `itsm` | 変更・問題・重大インシデント | change, problem, majorincident, affectedservice | change, problem, major-incident |
-| `servicedesk` / `service-desk` | 依頼の受付と対応 | request, approver, commentedit, onbehalf, replytemplate, stafffield, task, triage, routing, bulk, link, savedfilter, requestarticle, satisfaction, slametric, slagoal, intakeservice | request, queue, portal, approver, on-behalf, reply-template, staff-field, task, triage |
+| `servicedesk` / `service-desk` | 依頼の受付と対応 | request, requestmove, approver, commentedit, onbehalf, replytemplate, stafffield, task, triage, routing, bulk, link, savedfilter, requestarticle, satisfaction, slametric, slagoal, intakeservice | request, queue, portal, approver, on-behalf, reply-template, staff-field, task, triage |
 | `selfservice` / `self-service` | ナレッジ、ヘルプセンター、お知らせ | knowledge, helpcenter, announcement | knowledge, help-center, announcement |
 | `configuration` | サービス、契約、資産 | servicecatalog, contract, asset | service-catalog, contract, asset |
 | `platform` | 利用者、組織、主管部、サービス、チーム、ワークフロー、ブランド、AI アシスタント | identity, organization, department, itService, team, workflow, branding | auth, user-admin, organization, department, itService, it-service-admin, team, branding, assistant |

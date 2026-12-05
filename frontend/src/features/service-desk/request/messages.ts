@@ -101,6 +101,7 @@ export const requestMessages = {
       unassigned: '{actor}が担当者を外しました',
       teamChanged: '{actor}が担当チームを {to} にしました',
       teamCleared: '{actor}が担当チーム {from} を外しました',
+      moved: '{actor}が {from} から {to} へ移しました (元の番号 {oldKey})',
       priorityChanged: '{actor}が優先度を「{from}」から「{to}」に変更しました',
       labelsChanged: '{actor}がラベルを「{to}」にしました',
       labelsCleared: '{actor}がラベルをすべて外しました',

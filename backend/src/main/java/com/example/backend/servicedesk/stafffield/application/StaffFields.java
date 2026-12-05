@@ -17,4 +17,6 @@ public interface StaffFields {
     List<StaffAnswer> answers(ItServiceId itService, RequestId request);
 
     void answer(RequestId request, StaffFieldId field, String value);
+
+    void forget(RequestId request);
 }

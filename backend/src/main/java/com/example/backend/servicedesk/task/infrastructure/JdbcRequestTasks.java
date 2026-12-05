@@ -145,6 +145,13 @@ class JdbcRequestTasks implements RequestTasks {
     }
 
     @Override
+    public void releaseTeams(RequestId request) {
+        jdbc.sql("UPDATE request_tasks SET team_id = NULL WHERE request_id = :request")
+                .param("request", request.value())
+                .update();
+    }
+
+    @Override
     public void delete(TaskId id) {
         jdbc.sql("DELETE FROM request_tasks WHERE id = :id")
                 .param("id", id.value())

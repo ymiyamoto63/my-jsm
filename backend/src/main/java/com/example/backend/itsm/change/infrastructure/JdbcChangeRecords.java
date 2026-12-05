@@ -56,6 +56,13 @@ class JdbcChangeRecords implements ChangeRecords {
     }
 
     @Override
+    public void delete(RequestId change) {
+        jdbc.sql("DELETE FROM change_records WHERE request_id = :change")
+                .param("change", change.value())
+                .update();
+    }
+
+    @Override
     public void save(RequestId change, ChangeRecord record) {
         jdbc.sql("""
                         INSERT INTO change_records (request_id, emergency, rollback_plan)

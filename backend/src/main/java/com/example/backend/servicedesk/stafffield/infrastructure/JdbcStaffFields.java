@@ -110,6 +110,13 @@ class JdbcStaffFields implements StaffFields {
     }
 
     @Override
+    public void forget(RequestId request) {
+        jdbc.sql("DELETE FROM staff_field_values WHERE request_id = :request")
+                .param("request", request.value())
+                .update();
+    }
+
+    @Override
     public void answer(RequestId request, StaffFieldId field, String value) {
         if (value.isEmpty()) {
             jdbc.sql("DELETE FROM staff_field_values WHERE request_id = :request AND field_id = :field")

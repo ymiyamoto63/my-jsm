@@ -31,4 +31,6 @@ public interface RequestTasks {
     void update(TaskId id, TaskDraft draft, TaskStatus status);
 
     void delete(TaskId id);
+
+    void releaseTeams(RequestId request);
 }

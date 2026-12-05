@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { RequestAssets } from '@/features/configuration/asset'
 import { useCurrentUser } from '@/features/platform/auth'
@@ -12,6 +13,7 @@ import {
   RequestDetails,
   SatisfactionCard,
   useActivity,
+  useMoveRequest,
   useRequest,
 } from '@/features/service-desk/request'
 import { ApproverCard } from '@/features/service-desk/approver'
@@ -30,6 +32,7 @@ import ChangePlanCard from './ChangePlanCard.vue'
 import IncidentList from './IncidentList.vue'
 import LinksCard from './LinksCard.vue'
 import ProblemPicker from './ProblemPicker.vue'
+import MoveRequestCard from './MoveRequestCard.vue'
 import RequestControls from './RequestControls.vue'
 import { useQueue } from './api'
 import { emptyFilter } from './queue-filter'
@@ -40,6 +43,17 @@ const { t } = useI18n()
 const request = useRequest(() => props.requestKey)
 const activity = useActivity(() => props.requestKey)
 const user = useCurrentUser()
+const router = useRouter()
+const move = useMoveRequest(
+  () => props.requestKey,
+  (movedKey) => router.push({ name: 'queue-request', params: { requestKey: movedKey } }),
+)
+watch(
+  () => props.requestKey,
+  () => {
+    move.reset()
+  },
+)
 const composer = ref<InstanceType<typeof CommentComposer>>()
 const changes = useQueue(() =>
   request.data.value?.workCategory === 'PROBLEM'
@@ -68,8 +82,15 @@ const changeOptions = computed(() =>
     </RouterLink>
 
     <QueryState :queries="[request, activity]" :not-found="t('queue.notFound')">
+      <p
+        v-if="move.isPending.value || move.isSuccess.value"
+        role="status"
+        class="mt-6 text-sm text-slate-500"
+      >
+        {{ t('queue.move.moving') }}
+      </p>
       <div
-        v-if="request.data.value"
+        v-else-if="request.data.value"
         class="mt-4 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"
       >
         <div class="space-y-6">
@@ -130,6 +151,12 @@ const changeOptions = computed(() =>
             :problem-key="request.data.value.key"
           />
           <LinksCard :request="request.data.value" />
+          <MoveRequestCard
+            :key="`move-${request.data.value.key}`"
+            :request="request.data.value"
+            :failed="move.isError.value"
+            @move="(destination) => move.mutate(destination)"
+          />
           <ParticipantsCard
             v-if="user.data.value"
             :request="request.data.value"

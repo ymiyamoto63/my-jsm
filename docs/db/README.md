@@ -27,7 +27,7 @@ my-itsm が保存するデータの設計書。表をドメインに分け、ド
 | 基盤 (`platform`) | ほかのすべてのドメインが使う、利用者、顧客企業と組織、主管部、サービス、依頼タイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、department、itService、team、workflow、branding) が持つ。 | 25 | [platform.md](platform.md) |
 | 構成 (`configuration`) | 提供しているサービスと顧客企業との契約、依頼に結び付ける資産 (PC やライセンスなど)。バックエンドの `configuration` グループの機能 (servicecatalog、contract、asset) が持つ。 | 10 | [configuration.md](configuration.md) |
 | セルフサービス (`selfservice`) | お客様が自分で解決するための記事と、ポータルに出すお知らせ。バックエンドの `selfservice` グループの機能 (knowledge、helpcenter、announcement) が持つ。 | 4 | [selfservice.md](selfservice.md) |
-| サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、slametric など) が持つ。 | 26 | [servicedesk.md](servicedesk.md) |
+| サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、slametric など) が持つ。 | 27 | [servicedesk.md](servicedesk.md) |
 | ITSM (`itsm`) | 重大インシデント・問題・変更として扱う依頼に付ける記録と、依頼の影響するサービス。バックエンドの `itsm` グループの機能 (majorincident、problem、change、affectedservice) が持つ。 | 4 | [itsm.md](itsm.md) |
 | 当番とアラート (`alerting`) | 監視ツールからのアラートを受け、オンコールの当番に知らせ、応答がなければエスカレーションする。バックエンドの `alerting` グループの機能 (alert、oncall) が持つ。 | 7 | [alerting.md](alerting.md) |
 | 自動化と連携 (`integration`) | メールや Webhook による依頼の受付、お客様への通知、自動化のルール。バックエンドの `integration` グループの機能 (intake、notification、automation) が持つ。 | 5 | [integration.md](integration.md) |
@@ -49,7 +49,7 @@ flowchart LR
     analytics["分析と監査 (analytics)"]
     configuration -->|8| platform
     selfservice -->|3| platform
-    servicedesk -->|29| platform
+    servicedesk -->|30| platform
     servicedesk -->|6| configuration
     servicedesk -->|1| selfservice
     itsm -->|3| platform
@@ -68,10 +68,10 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V108__move_on_call_and_escalation_to_departments.sql` |
-| 表の数 | 83 |
-| 列の数 | 423 |
-| 外部キーの数 | 141 |
+| 最新のマイグレーション | `V109__create_request_key_aliases.sql` |
+| 表の数 | 84 |
+| 列の数 | 426 |
+| 外部キーの数 | 143 |
 
 ## 表の一覧
 
@@ -125,6 +125,7 @@ flowchart LR
 | [`request_articles`](servicedesk.md#request_articles) | 依頼から作った記事 | `servicedesk` | 依頼とほかの情報の結び付き | `V85__create_request_articles.sql` |
 | [`request_assessments`](servicedesk.md#request_assessments) | 依頼の影響度と緊急度 | `servicedesk` | エージェント用フィールドとタスク | `V83__create_request_assessments.sql` |
 | [`request_assets`](servicedesk.md#request_assets) | 依頼の資産 | `servicedesk` | 依頼とほかの情報の結び付き | `V20__create_assets.sql` |
+| [`request_key_aliases`](servicedesk.md#request_key_aliases) | 依頼の元の番号 | `servicedesk` | 依頼 | `V109__create_request_key_aliases.sql` |
 | [`request_labels`](servicedesk.md#request_labels) | 依頼のラベル | `servicedesk` | 依頼 | `V41__create_request_labels.sql` |
 | [`request_links`](servicedesk.md#request_links) | 依頼の関連 | `servicedesk` | 依頼 | `V25__create_request_links.sql` |
 | [`request_participants`](servicedesk.md#request_participants) | 依頼の関係者 | `servicedesk` | 依頼 | `V24__create_request_participants.sql` |

@@ -4,6 +4,7 @@ import com.example.backend.configuration.contract.application.Contracts;
 import com.example.backend.configuration.servicecatalog.application.CatalogEntries;
 import com.example.backend.servicedesk.request.domain.RequestSubmitted;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
+import com.example.backend.servicedesk.requestmove.domain.RequestMoved;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
@@ -22,7 +23,15 @@ class IntakeServiceRecorder {
 
     @EventListener
     void record(RequestSubmitted event) {
-        ServiceRequest request = event.request();
+        record(event.request());
+    }
+
+    @EventListener
+    void record(RequestMoved event) {
+        record(event.after());
+    }
+
+    private void record(ServiceRequest request) {
         services.findByKey(request.key().itService())
                 .flatMap(service -> contracts.findGoverning(request.reporter().id(), service.id()))
                 .ifPresent(contract -> intakes.record(request.id(), contract));

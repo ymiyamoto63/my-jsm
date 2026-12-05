@@ -112,6 +112,13 @@ function describe(activity: Activity): string {
       return change.to === null
         ? t('request.activity.teamCleared', { actor, from: change.from ?? '' })
         : t('request.activity.teamChanged', { actor, to: change.to })
+    case 'MOVED':
+      return t('request.activity.moved', {
+        actor,
+        from: change.fromItService,
+        to: change.toItService,
+        oldKey: change.from,
+      })
     case 'COMMENTED':
       return ''
   }

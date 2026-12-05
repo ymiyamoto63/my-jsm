@@ -14,6 +14,7 @@ export { default as WorkCategoryBadge } from './WorkCategoryBadge.vue'
 export { formatDateTime } from './format'
 export { useRequestUpdates } from './live-updates'
 export { useSharingName } from './sharing-name'
+export { followMovedRequest } from './moved-request'
 export {
   changeRisks,
   isOpen,
@@ -25,6 +26,8 @@ export {
   useApprovals,
   useChangeRequest,
   useIncidents,
+  useMoveDestinations,
+  useMoveRequest,
   useMyRequests,
   useReporterAction,
   useRequest,

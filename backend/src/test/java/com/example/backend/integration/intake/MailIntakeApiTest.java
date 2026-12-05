@@ -294,6 +294,25 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    void aReplyToTheOldKeyOfAMovedRequestReachesTheRequest() {
+        String key = read(receive(mail(customerEmail, address, "プリンター", "")), "$.request");
+        String other = "M" + RUNS.incrementAndGet() + "N";
+        assertThat(post("/api/services", Map.of("key", other, "name", "移動先", "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+        String moved = read(
+                post(
+                        "/api/requests/" + key + "/move",
+                        Map.of("itServiceKey", other, "requestTypeId", createType(other, "印刷の相談")),
+                        agent),
+                "$.key");
+
+        MvcTestResult replied = receive(mail(customerEmail, address, "Re: [" + key + "] プリンター", "まだ直りません"));
+
+        assertThat(read(replied, "$.outcome")).isEqualTo("COMMENTED");
+        assertThat(read(replied, "$.request")).isEqualTo(moved);
+    }
+
+    @Test
     void mailsNobodyShouldActOnAreIgnored() {
         assertThat(read(receive(mail("stranger@example.com", address, "知らない人", "")), "$.outcome"))
                 .isEqualTo("UNKNOWN_SENDER");

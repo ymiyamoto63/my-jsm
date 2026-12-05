@@ -35,6 +35,10 @@ public interface ServiceRequests {
 
     Optional<ServiceRequest> findByKey(RequestKey key);
 
+    Optional<RequestKey> findMovedFrom(RequestKey old);
+
+    ServiceRequest move(RequestId id, ItService to, RequestType type);
+
     List<ServiceRequest> findByKeys(List<RequestKey> keys);
 
     List<ServiceRequest> findVisibleToCustomer(UserId customer);

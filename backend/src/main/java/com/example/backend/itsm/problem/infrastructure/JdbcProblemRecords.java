@@ -48,6 +48,13 @@ class JdbcProblemRecords implements ProblemRecords {
     }
 
     @Override
+    public void delete(RequestId problem) {
+        jdbc.sql("DELETE FROM problem_records WHERE request_id = :problem")
+                .param("problem", problem.value())
+                .update();
+    }
+
+    @Override
     public void save(RequestId problem, ProblemRecord record, @Nullable RequestId fixChange) {
         jdbc.sql("""
                         INSERT INTO problem_records (request_id, root_cause, workaround, known_error, fix_change_id)
